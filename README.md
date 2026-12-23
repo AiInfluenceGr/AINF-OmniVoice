@@ -51,6 +51,33 @@ The setup installs [uv](https://docs.astral.sh/uv/) if it's missing and download
 
 On an RTX 3090 the model takes about 7.5 GB of VRAM, and a short clip comes back in roughly 3 seconds at the default 32 steps.
 
+## REST API
+
+For AI agents and scripts. Double-click `Start API.bat` (or
+`.venv\Scripts\python.exe -m api.server`) and open http://127.0.0.1:8002/docs.
+It shares the same model, `voices/` and `outputs/` as the UI — clips made
+through the API appear in History/Library, and saved voices work in both
+directions. Generation is serialized on the same engine lock, so the API and
+the UI never fight over the GPU.
+
+Auth: `X-API-Key: <OMNIVOICE_API_KEY>` (unset = no auth, local dev only).
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/health` | Model / load status |
+| GET | `/v1/languages` | Supported languages |
+| POST | `/v1/tts` | `text`, optional `voice_id` / `ref_audio`+`ref_text` / `instruct`, `language`, `speed`, `num_step`. Returns WAV (or `?format=json` base64). |
+| POST | `/v1/voices` | Clone once from `ref_audio`+`ref_text` → a named voice in `voices/` |
+| GET / DELETE | `/v1/voices[/{name}]` | List / remove saved voices |
+| POST | `/v1/tts/batch` | JSON list → `202 {id}`, poll `GET /v1/jobs/{id}`, fetch `GET /v1/jobs/{id}/files/{file}` |
+| POST | `/v1/audio/speech` | OpenAI-compatible shim (`input`, `voice`, `speed`; `wav` only) |
+
+```bash
+curl -X POST http://127.0.0.1:8002/v1/tts -H "X-API-Key: ainf-local" \
+  -F "text=Hello from an AI agent" \
+  -F "instruct=female, low pitch, british accent" --output out.wav
+```
+
 ## The board
 
 The background is one canvas drawn by the browser, so it doesn't touch VRAM or slow generation. It holds 75 fps with the CPU throttled 4x, and if frames ever start dropping it cuts the pulse count and resolution on its own. `[FX ON]` in the footer turns the animation off and remembers that, and a system "reduce motion" setting turns it off by default.

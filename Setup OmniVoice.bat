@@ -128,6 +128,7 @@ call :step "6/7" "Installing OmniVoice, Gradio and the rest"
 rem The upstream [tn] extra needs pynini, which has no Windows build; the app
 rem falls back to num2words for number spelling instead.
 "!UV!" pip install --python "!PY!" -e "./repo[lora]" num2words --extra-index-url %TORCH_INDEX% --index-strategy unsafe-best-match >> "%LOG%" 2>&1
+"!UV!" pip install --python "!PY!" fastapi "uvicorn[standard]" python-multipart >> "%LOG%" 2>&1
 if errorlevel 1 (
   call :fail "Installing OmniVoice failed. See setup.log."
   exit /b 1

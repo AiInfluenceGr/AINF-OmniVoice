@@ -160,12 +160,17 @@ class Engine:
             log("fp16 is not supported on CPU, using float32 instead.")
         log(f"Loading {model_id} on {device} ({str(torch_dtype).replace('torch.', '')}) ...")
         t0 = time.time()
+        # Hub kernels (e.g. Liger) need Triton, which has no Windows build.
+        # Disable kernelization and use SDPA attention instead.
+        os.environ.setdefault("USE_HUB_KERNELS", "NO")
         model = OmniVoice.from_pretrained(
             model_id,
             device_map=device,
             dtype=torch_dtype,
             load_asr=load_asr,
             asr_model_name=asr_model or None,
+            use_kernels=False,
+            attn_implementation="sdpa",
         )
         if lora:
             from omnivoice.utils.lora import load_lora_adapter
